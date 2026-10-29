@@ -28,8 +28,8 @@
   </script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   
-  <!-- HLS.js Player para Mídia Limpa HLS / .m3u8 -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <!-- HLS.js Player (Carregamento diferido com defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest" defer></script>
 
   <!-- Firebase SDK (v9 Compat) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -56,28 +56,31 @@
       user-select: text;
     }
 
-    /* LIQUID GLASS iOS STYLES */
+    /* ESTILOS OTIMIZADOS PARA DESEMPENHO (Sem backdrop-blur excessivo no mobile) */
     .liquid-glass {
-      background: rgba(18, 18, 24, 0.95);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      background: rgba(18, 18, 24, 0.98);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    @media (min-width: 768px) {
+      .liquid-glass {
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
     }
 
     .liquid-glass-card {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: #111218;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 1.25rem;
-      transition: all 0.3s ease;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      will-change: transform;
     }
 
     .liquid-glass-card:hover {
-      transform: translateY(-4px);
+      transform: translateY(-3px);
       border-color: rgba(229, 9, 20, 0.5);
-      box-shadow: 0 15px 30px -10px rgba(229, 9, 20, 0.3);
     }
 
     .liquid-glass-card:hover .play-overlay {
@@ -86,16 +89,13 @@
 
     .badge-capa {
       background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.15);
     }
 
     .nav-active {
-      background: linear-gradient(135deg, rgba(229, 9, 20, 0.3) 0%, rgba(229, 9, 20, 0.1) 100%) !important;
+      background: rgba(229, 9, 20, 0.25) !important;
       color: #ffffff !important;
       border: 1px solid rgba(229, 9, 20, 0.6) !important;
-      box-shadow: 0 8px 20px rgba(229, 9, 20, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
       font-weight: 800 !important;
     }
 
@@ -103,7 +103,6 @@
       background: rgba(229, 9, 20, 0.85) !important;
       color: #ffffff !important;
       border-color: rgba(255, 255, 255, 0.3) !important;
-      box-shadow: 0 8px 20px rgba(229, 9, 20, 0.3) !important;
     }
 
     .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -115,9 +114,9 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white relative bg-black">
 
-  <!-- GLOW DE FUNDO -->
-  <div class="fixed top-0 left-1/4 w-96 h-96 bg-brand-500/10 rounded-full blur-[120px] pointer-events-none z-0"></div>
-  <div class="fixed bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none z-0"></div>
+  <!-- GLOW DE FUNDO (Suave) -->
+  <div class="fixed top-0 left-1/4 w-96 h-96 bg-brand-500/5 rounded-full blur-[100px] pointer-events-none z-0"></div>
+  <div class="fixed bottom-0 right-1/4 w-96 h-96 bg-purple-600/5 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
   <!-- BACKDROP BUSCA -->
   <div id="searchBackdrop" onclick="clearGlobalSearch()" class="fixed inset-0 bg-transparent z-30 pointer-events-none"></div>
@@ -129,7 +128,7 @@
   <div id="authScreenContainer"></div>
 
   <!-- MODAL RESET SENHA -->
-  <div id="resetPasswordModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl modal-closed flex items-center justify-center p-4 transition-all duration-300">
+  <div id="resetPasswordModal" class="fixed inset-0 z-50 bg-black/90 modal-closed flex items-center justify-center p-4 transition-all duration-300">
     <div class="liquid-glass rounded-3xl max-w-sm w-full p-6 space-y-4 relative">
       <button onclick="closeResetPasswordModal()" class="absolute top-5 right-5 text-zinc-400 hover:text-white text-sm cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
@@ -159,10 +158,10 @@
   <div id="appScreen" class="hidden flex-col min-h-screen relative z-10 bg-black">
     
     <!-- NAVBAR RJ FLIX -->
-    <header class="sticky top-0 z-40 bg-black/80 border-b border-white/10 backdrop-blur-xl px-4 py-3.5 sm:px-8 flex items-center justify-between shadow-2xl">
+    <header class="sticky top-0 z-40 bg-black/90 border-b border-white/10 px-4 py-3.5 sm:px-8 flex items-center justify-between shadow-2xl">
       <div class="flex items-center gap-4">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 via-rose-600 to-purple-700 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-brand-500/40 border border-white/30">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 via-rose-600 to-purple-700 flex items-center justify-center text-white font-black text-sm border border-white/30">
             <i class="fa-solid fa-play"></i>
           </div>
           <span class="font-black text-xl tracking-wider text-white">RJ<span class="text-brand-500"> FLIX</span></span>
@@ -179,7 +178,7 @@
             <span>TV ao Vivo</span>
           </button>
           
-          <button onclick="switchTab('mycatalog')" id="tab-mycatalog" class="nav-tab px-4 py-2 rounded-2xl text-xs font-extrabold text-emerald-300 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/40 shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5 cursor-pointer ml-2">
+          <button onclick="switchTab('mycatalog')" id="tab-mycatalog" class="nav-tab px-4 py-2 rounded-2xl text-xs font-extrabold text-emerald-300 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/40 transition flex items-center gap-1.5 cursor-pointer ml-2">
             <i class="fa-solid fa-bookmark text-emerald-400"></i>
             <span>MEU CATÁLOGO</span>
           </button>
@@ -191,7 +190,7 @@
           <span class="inline-block w-16 h-3 bg-white/10 animate-pulse rounded"></span>
         </h1>
 
-        <button onclick="openProfileModal()" class="bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold rounded-2xl text-white border border-white/10 transition cursor-pointer backdrop-blur-md">
+        <button onclick="openProfileModal()" class="bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold rounded-2xl text-white border border-white/10 transition cursor-pointer">
           <i class="fa-solid fa-user-gear text-zinc-300"></i>
         </button>
 
@@ -206,7 +205,7 @@
     </header>
 
     <!-- NAVEGAÇÃO MOBILE -->
-    <div class="md:hidden flex items-center justify-between bg-black/80 border-b border-white/10 px-3 py-2.5 overflow-x-auto hide-scrollbar backdrop-blur-xl gap-1">
+    <div class="md:hidden flex items-center justify-between bg-black/90 border-b border-white/10 px-3 py-2.5 overflow-x-auto hide-scrollbar gap-1">
       <button onclick="switchTab('home')" class="px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap rounded-xl bg-white/10">Início</button>
       <button onclick="switchTab('movies')" class="px-3 py-1.5 text-xs font-semibold text-zinc-300 whitespace-nowrap">Filmes</button>
       <button onclick="switchTab('series')" class="px-3 py-1.5 text-xs font-semibold text-zinc-300 whitespace-nowrap">Séries</button>
@@ -222,7 +221,7 @@
     <!-- MAIN BODY -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-8 space-y-8 bg-black">
 
-      <!-- BARRA DE BUSCA GLOBAL ÚNICA -->
+      <!-- BARRA DE BUSCA GLOBAL -->
       <div class="relative z-30">
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-300 text-sm"></i>
@@ -270,7 +269,7 @@
         </div>
       </div>
 
-      <!-- HERO BANNER DINÂMICO / CARROSSEL ROTATIVO -->
+      <!-- HERO BANNER DINÂMICO -->
       <section id="heroSection" class="relative rounded-3xl overflow-hidden liquid-glass min-h-[300px] sm:min-h-[380px] flex items-end p-6 sm:p-10 border border-white/15 shadow-2xl group">
         <div id="heroBg" class="absolute inset-0 bg-cover bg-center transition-all duration-700 opacity-45"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
@@ -285,7 +284,7 @@
 
         <div class="relative z-10 max-w-2xl space-y-3">
           <div class="flex items-center gap-2">
-            <span id="heroBadge" class="px-3.5 py-1 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-500/40 text-[11px] font-extrabold uppercase tracking-wider backdrop-blur-md">
+            <span id="heroBadge" class="px-3.5 py-1 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-500/40 text-[11px] font-extrabold uppercase tracking-wider">
               Destaque em Alta
             </span>
             <span id="heroRating" class="px-2.5 py-0.5 rounded-lg bg-black/60 text-amber-400 text-xs font-bold border border-white/10">★ 8.5</span>
@@ -298,13 +297,13 @@
             <button id="heroPlayBtn" onclick="" class="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-2xl shadow-xl shadow-brand-500/30 transition flex items-center gap-2 cursor-pointer">
               <i class="fa-solid fa-play"></i> Assistir Agora
             </button>
-            <button id="heroSaveBtn" onclick="" class="px-5 py-3 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-2xl border border-white/15 transition flex items-center gap-2 cursor-pointer backdrop-blur-md">
+            <button id="heroSaveBtn" onclick="" class="px-5 py-3 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-2xl border border-white/15 transition flex items-center gap-2 cursor-pointer">
               <i class="fa-solid fa-bookmark text-emerald-400"></i> Salvar no Catálogo
             </button>
           </div>
         </div>
 
-        <!-- INDICADORES / BOLINHAS DO CARROSSEL -->
+        <!-- INDICADORES DO CARROSSEL -->
         <div id="heroDots" class="absolute bottom-3 right-6 z-20 flex items-center gap-1.5"></div>
       </section>
 
@@ -384,7 +383,7 @@
         <div id="gridMovies" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
 
         <div class="flex justify-center pt-4">
-          <button id="loadMoreMoviesBtn" onclick="loadMoreMovies()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-brand-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg backdrop-blur-md">
+          <button id="loadMoreMoviesBtn" onclick="loadMoreMovies()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-brand-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg">
             <i class="fa-solid fa-plus mr-1"></i> Carregar Mais Filmes
           </button>
         </div>
@@ -417,7 +416,7 @@
         <div id="gridSeries" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
 
         <div class="flex justify-center pt-4">
-          <button id="loadMoreSeriesBtn" onclick="loadMoreSeries()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-brand-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg backdrop-blur-md">
+          <button id="loadMoreSeriesBtn" onclick="loadMoreSeries()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-brand-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg">
             <i class="fa-solid fa-plus mr-1"></i> Carregar Mais Séries
           </button>
         </div>
@@ -446,7 +445,7 @@
         <div id="gridAnimes" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
 
         <div class="flex justify-center pt-4">
-          <button id="loadMoreAnimesBtn" onclick="loadMoreAnimes()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-amber-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg backdrop-blur-md">
+          <button id="loadMoreAnimesBtn" onclick="loadMoreAnimes()" class="px-6 py-3 rounded-2xl bg-white/10 hover:bg-amber-500 text-white font-bold text-xs border border-white/15 transition cursor-pointer shadow-lg">
             <i class="fa-solid fa-plus mr-1"></i> Carregar Mais Animes
           </button>
         </div>
@@ -506,7 +505,7 @@
 
       <!-- ABA DEDICADA: MEU CATÁLOGO PRIVADO -->
       <section id="sectionMyCatalog" class="hidden space-y-4">
-        <div class="flex items-center justify-between border-b border-emerald-500/30 pb-3 bg-emerald-950/20 p-5 rounded-3xl border backdrop-blur-md">
+        <div class="flex items-center justify-between border-b border-emerald-500/30 pb-3 bg-emerald-950/20 p-5 rounded-3xl border">
           <div>
             <h2 class="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
               <i class="fa-solid fa-bookmark text-emerald-400"></i> Meu Catálogo Salvo
@@ -532,7 +531,7 @@
   </div>
 
   <!-- PROFILE MODAL -->
-  <div id="profileModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl modal-closed flex items-center justify-center p-4 transition-all duration-300">
+  <div id="profileModal" class="fixed inset-0 z-50 bg-black/90 modal-closed flex items-center justify-center p-4 transition-all duration-300">
     <div class="liquid-glass rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
       <button onclick="closeProfileModal()" class="absolute top-5 right-5 text-zinc-400 hover:text-white text-sm cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
@@ -570,7 +569,7 @@
   </div>
 
   <!-- MANUAL ITEM MODAL -->
-  <div id="addModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl modal-closed flex items-center justify-center p-4 transition-all duration-300">
+  <div id="addModal" class="fixed inset-0 z-50 bg-black/90 modal-closed flex items-center justify-center p-4 transition-all duration-300">
     <div class="liquid-glass rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
       <button onclick="closeAddModal()" class="absolute top-5 right-5 text-zinc-400 hover:text-white text-sm cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
@@ -622,7 +621,7 @@
   </div>
 
   <!-- MODAL DE LEMBRETE PROTEGIDO -->
-  <div id="editModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl modal-closed flex items-center justify-center p-4 transition-all duration-300">
+  <div id="editModal" class="fixed inset-0 z-50 bg-black/90 modal-closed flex items-center justify-center p-4 transition-all duration-300">
     <div class="liquid-glass rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative">
       <button onclick="closeEditModal()" class="absolute top-5 right-5 text-zinc-400 hover:text-white text-sm cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
@@ -656,8 +655,8 @@
   </div>
 
   <!-- PLAYER OVERLAY -->
-  <div id="playerOverlay" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl opacity-0 pointer-events-none transition-opacity duration-300 flex flex-col">
-    <div id="playerHeader" class="absolute top-4 right-4 z-50 flex items-center gap-2 bg-black/60 border border-white/15 p-2 rounded-2xl shadow-2xl backdrop-blur-xl">
+  <div id="playerOverlay" class="fixed inset-0 z-50 bg-black/95 opacity-0 pointer-events-none transition-opacity duration-300 flex flex-col">
+    <div id="playerHeader" class="absolute top-4 right-4 z-50 flex items-center gap-2 bg-black/80 border border-white/15 p-2 rounded-2xl shadow-2xl">
       <div class="hidden sm:block px-3 text-left">
         <h2 id="playerTitle" class="text-xs font-bold text-white truncate max-w-[200px]">...</h2>
         <p id="playerSubtitle" class="text-[10px] text-zinc-400 font-medium"></p>
@@ -697,9 +696,9 @@
     function renderAuthScreen() {
       const container = document.getElementById('authScreenContainer');
       container.innerHTML = `
-        <div id="authScreen" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-2xl modal-open flex items-center justify-center p-4 transition-opacity duration-300">
+        <div id="authScreen" class="fixed inset-0 z-50 bg-black/85 modal-open flex items-center justify-center p-4 transition-opacity duration-300">
           <div class="liquid-glass rounded-3xl max-w-sm w-full p-8 space-y-6 shadow-2xl relative text-center border border-white/20">
-            <div class="w-14 h-14 rounded-3xl bg-gradient-to-br from-brand-500 via-rose-600 to-purple-700 flex items-center justify-center text-white font-black text-2xl shadow-xl shadow-brand-500/40 border border-white/30 mx-auto">
+            <div class="w-14 h-14 rounded-3xl bg-gradient-to-br from-brand-500 via-rose-600 to-purple-700 flex items-center justify-center text-white font-black text-2xl border border-white/30 mx-auto">
               <i class="fa-solid fa-play"></i>
             </div>
             
@@ -809,6 +808,15 @@
     // DADOS TV AO VIVO
     let tvChannelsList = [];
     let activeTvCategory = 'Todos';
+
+    // CACHE MEMÓRIA PARA HOME (10 MINUTOS)
+    let homeCache = {
+      timestamp: 0,
+      trend: null,
+      movies: null,
+      series: null,
+      animes: null
+    };
 
     const TMDB_API_KEY = "15d2ea6d0dc1d476efbca3eba2b9bbfb";
 
@@ -982,6 +990,11 @@
     function switchTab(tabName) {
       activeTab = tabName;
 
+      // PAUSA TIMER DO HERO QUANDO FORA DA HOME
+      if (tabName !== 'home') {
+        clearInterval(heroTimer);
+      }
+
       document.querySelectorAll('.nav-tab').forEach(b => {
         b.classList.remove('nav-active', 'bg-brand-500/20', 'text-brand-500', 'border-brand-500/40');
         b.classList.add('text-zinc-300');
@@ -1021,36 +1034,53 @@
     }
 
     async function loadFullHomeData(forceRandom = false) {
+      const now = Date.now();
+      const isCacheValid = (now - homeCache.timestamp) < (10 * 60 * 1000); // 10 minutos
+
+      if (!forceRandom && isCacheValid && homeCache.trend) {
+        heroItems = homeCache.trend.slice(0, 10);
+        setupHeroSlider();
+        renderMovieCards('gridTrending', homeCache.trend.slice(0, 12), false);
+        renderMovieCards('gridHomeMovies', homeCache.movies.slice(0, 12), false, true);
+        renderMovieCards('gridHomeSeries', homeCache.series.slice(0, 12), false, false);
+        renderMovieCards('gridHomeAnimes', homeCache.animes.slice(0, 12), false, false);
+        return;
+      }
+
       try {
         const randomPageMovie = forceRandom ? Math.floor(Math.random() * 5) + 1 : 1;
         const randomPageSeries = forceRandom ? Math.floor(Math.random() * 5) + 1 : 1;
 
-        const resTrend = await fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}&language=pt-BR`);
-        const dataTrend = await resTrend.json();
-        if (dataTrend.results && dataTrend.results.length > 0) {
-          heroItems = dataTrend.results.slice(0, 10);
+        const [resTrend, resHomeMovies, resHomeSeries, resHomeAnimes] = await Promise.all([
+          fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}&language=pt-BR`).then(r => r.json()),
+          fetch(`https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_API_KEY}&language=pt-BR&page=${randomPageMovie}`).then(r => r.json()),
+          fetch(`https://api.themoviedb.org/3/tv/popular?api_key=${TMDB_API_KEY}&language=pt-BR&page=${randomPageSeries}`).then(r => r.json()),
+          fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=pt-BR&with_genres=16&with_original_language=ja&sort_by=popularity.desc&page=${randomPageMovie}`).then(r => r.json())
+        ]);
+
+        if (resTrend.results && resTrend.results.length > 0) {
+          homeCache.trend = resTrend.results;
+          heroItems = resTrend.results.slice(0, 10);
           setupHeroSlider();
-          renderMovieCards('gridTrending', dataTrend.results.slice(0, 12), false);
+          renderMovieCards('gridTrending', resTrend.results.slice(0, 12), false);
         }
 
-        const resHomeMovies = await fetch(`https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_API_KEY}&language=pt-BR&page=${randomPageMovie}`);
-        const dataHomeMovies = await resHomeMovies.json();
-        if (dataHomeMovies.results) {
-          renderMovieCards('gridHomeMovies', dataHomeMovies.results.slice(0, 12), false, true);
+        if (resHomeMovies.results) {
+          homeCache.movies = resHomeMovies.results;
+          renderMovieCards('gridHomeMovies', resHomeMovies.results.slice(0, 12), false, true);
         }
 
-        const resHomeSeries = await fetch(`https://api.themoviedb.org/3/tv/popular?api_key=${TMDB_API_KEY}&language=pt-BR&page=${randomPageSeries}`);
-        const dataHomeSeries = await resHomeSeries.json();
-        if (dataHomeSeries.results) {
-          renderMovieCards('gridHomeSeries', dataHomeSeries.results.slice(0, 12), false, false);
+        if (resHomeSeries.results) {
+          homeCache.series = resHomeSeries.results;
+          renderMovieCards('gridHomeSeries', resHomeSeries.results.slice(0, 12), false, false);
         }
 
-        const resHomeAnimes = await fetch(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&language=pt-BR&with_genres=16&with_original_language=ja&sort_by=popularity.desc&page=${randomPageMovie}`);
-        const dataHomeAnimes = await resHomeAnimes.json();
-        if (dataHomeAnimes.results) {
-          renderMovieCards('gridHomeAnimes', dataHomeAnimes.results.slice(0, 12), false, false);
+        if (resHomeAnimes.results) {
+          homeCache.animes = resHomeAnimes.results;
+          renderMovieCards('gridHomeAnimes', resHomeAnimes.results.slice(0, 12), false, false);
         }
 
+        homeCache.timestamp = Date.now();
         if (forceRandom) showToast('Sugestões da Home atualizadas!');
 
       } catch (err) {
@@ -1076,7 +1106,8 @@
 
       const title = item.title || item.name;
       const overview = item.overview || 'Confira este incrível destaque em HD!';
-      const bgUrl = item.backdrop_path ? `https://image.tmdb.org/t/p/original${item.backdrop_path}` : '';
+      // USA /w1280 EM VEZ DE /original PARA FICAR LEVE
+      const bgUrl = item.backdrop_path ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}` : '';
       const isMovie = item.media_type === 'movie' || !item.first_air_date;
       const rating = item.vote_average ? `★ ${item.vote_average.toFixed(1)}` : '★ 8.5';
       const tmdbId = item.id;
@@ -1088,7 +1119,7 @@
       document.getElementById('heroRating').innerText = rating;
 
       document.getElementById('heroPlayBtn').onclick = () => playCustomUrl(playUrl, encodeURIComponent(title), isMovie ? 'Filme' : 'Série');
-      document.getElementById('heroSaveBtn').onclick = () => saveItemToCatalog(encodeURIComponent(title), isMovie ? 'Filme' : 'Série', `https://image.tmdb.org/t/p/w500${item.poster_path}`, playUrl, String(tmdbId), rating);
+      document.getElementById('heroSaveBtn').onclick = () => saveItemToCatalog(encodeURIComponent(title), isMovie ? 'Filme' : 'Série', `https://image.tmdb.org/t/p/w342${item.poster_path}`, playUrl, String(tmdbId), rating);
 
       const dotsContainer = document.getElementById('heroDots');
       dotsContainer.innerHTML = '';
@@ -1245,10 +1276,13 @@
       }
     }
 
+    // RENDERIZAÇÃO OTIMIZADA COM DOCUMENT FRAGMENT
     function renderTvEventsGrid(events) {
       const grid = document.getElementById('gridTvEvents');
       if (!grid) return;
       grid.innerHTML = '';
+
+      const fragment = document.createDocumentFragment();
 
       events.slice(0, 6).forEach(item => {
         const title = item.title || item.name || `${item.team_home || 'Time A'} x ${item.team_away || 'Time B'}`;
@@ -1277,8 +1311,10 @@
             <span>Assistir</span>
           </button>
         `;
-        grid.appendChild(div);
+        fragment.appendChild(div);
       });
+
+      grid.appendChild(fragment);
     }
 
     async function loadTvChannelsData() {
@@ -1327,6 +1363,7 @@
       renderTvChannelsGrid(tvChannelsList);
     }
 
+    // RENDERIZAÇÃO DE CANAIS OTIMIZADA COM FRAGMENT
     function renderTvChannelsGrid(list) {
       const grid = document.getElementById('gridTvChannels');
       if (!grid) return;
@@ -1341,6 +1378,8 @@
       }
 
       grid.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
       filtered.forEach(ch => {
         const playUrl = ch.embed_url || `https://v2.rdembed.sbs/${ch.id}`;
         const initials = ch.name ? ch.name.split(' ').map(n => n[0]).join('').substring(0, 3).toUpperCase() : 'TV';
@@ -1375,7 +1414,7 @@
             </div>
 
             ${(ch.current || ch.next1) ? `
-              <div class="bg-black/80 backdrop-blur-md rounded-xl p-2.5 border border-white/10 space-y-1.5 relative z-10 text-left">
+              <div class="bg-black/90 rounded-xl p-2.5 border border-white/10 space-y-1.5 relative z-10 text-left">
                 ${ch.current ? `
                   <div>
                     <span class="text-[9px] text-rose-400 font-extrabold uppercase tracking-wider block mb-0.5">No Ar Agora</span>
@@ -1392,7 +1431,7 @@
               </div>
             ` : ''}
 
-            <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 flex items-center justify-center z-20 pointer-events-none">
+            <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 transition-opacity duration-300 flex items-center justify-center z-20 pointer-events-none">
               <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-2xl shadow-rose-600/50 transform scale-90 group-hover:scale-100 transition duration-300 border border-white/20">
                 <i class="fa-solid fa-play text-sm ml-0.5"></i>
               </div>
@@ -1405,8 +1444,10 @@
             <p class="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">${ch.category}</p>
           </div>
         `;
-        grid.appendChild(div);
+        fragment.appendChild(div);
       });
+
+      grid.appendChild(fragment);
     }
 
     function filterTvCategory(category, btn) {
@@ -1416,16 +1457,20 @@
       renderTvChannelsGrid(tvChannelsList);
     }
 
+    // CARDS DE FILMES E SÉRIES OTIMIZADOS (/w342 EM VEZ DE /w500)
     function renderMovieCards(containerId, items, append = false, defaultIsMovie = true) {
       const container = document.getElementById(containerId);
       if (!container) return;
       if (!append) container.innerHTML = '';
 
+      const fragment = document.createDocumentFragment();
+
       items.forEach(item => {
         const title = item.title || item.name;
         const isMovie = item.media_type ? item.media_type === 'movie' : defaultIsMovie;
         const typeLabel = isMovie ? 'Filme' : 'Série';
-        const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '';
+        // RESOLUÇÃO REDUZIDA DE /w500 PARA /w342 PARA ECONOMIZAR BANDEIRA E RAM
+        const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
         const vote = item.vote_average ? `★ ${item.vote_average.toFixed(1)}` : 'HD';
         const tmdbId = item.id;
         
@@ -1439,9 +1484,9 @@
               <span class="badge-capa text-[10px] font-bold px-2 py-0.5 rounded-lg text-amber-400 shadow-md">${vote}</span>
             </div>
 
-            ${poster ? `<img src="${poster}" alt="${title}" loading="lazy" class="w-full h-full object-cover relative z-10 group-hover:scale-105 transition duration-500">` : `<div class="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-bold p-2 text-center">${title}</div>`}
+            ${poster ? `<img src="${poster}" alt="${title}" loading="lazy" class="w-full h-full object-cover relative z-10 group-hover:scale-105 transition duration-300">` : `<div class="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-bold p-2 text-center">${title}</div>`}
 
-            <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 backdrop-blur-[3px] transition-opacity duration-300 flex items-center justify-center z-20">
+            <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 transition-opacity duration-300 flex items-center justify-center z-20">
               <div class="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-2xl shadow-brand-500/50 transform scale-90 group-hover:scale-100 transition duration-300 border border-white/20">
                 <i class="fa-solid fa-play text-sm ml-0.5"></i>
               </div>
@@ -1459,8 +1504,10 @@
             </button>
           </div>
         `;
-        container.appendChild(div);
+        fragment.appendChild(div);
       });
+
+      container.appendChild(fragment);
     }
 
     function renderMyCatalogSection() {
@@ -1474,6 +1521,7 @@
         emptyState.classList.replace('hidden', 'flex');
       } else {
         emptyState.classList.replace('flex', 'hidden');
+        const fragment = document.createDocumentFragment();
 
         catalog.forEach(item => {
           const div = document.createElement('div');
@@ -1487,9 +1535,9 @@
                 </span>
               </div>
 
-              ${item.banner ? `<img src="${item.banner}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover relative z-10 group-hover:scale-105 transition duration-500">` : `<div class="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-bold p-2 text-center bg-black/40 font-mono text-rose-400">${item.title}</div>`}
+              ${item.banner ? `<img src="${item.banner}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover relative z-10 group-hover:scale-105 transition duration-300">` : `<div class="w-full h-full flex items-center justify-center text-zinc-500 text-xs font-bold p-2 text-center bg-black/40 font-mono text-rose-400">${item.title}</div>`}
 
-              <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 backdrop-blur-[3px] transition-opacity duration-300 flex items-center justify-center z-20">
+              <div class="play-overlay opacity-0 absolute inset-0 bg-black/60 transition-opacity duration-300 flex items-center justify-center z-20">
                 <div class="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-2xl shadow-brand-500/50 transform scale-90 group-hover:scale-100 transition duration-300 border border-white/20">
                   <i class="fa-solid fa-play text-sm ml-0.5"></i>
                 </div>
@@ -1512,8 +1560,10 @@
               </div>
             </div>
           `;
-          container.appendChild(div);
+          fragment.appendChild(div);
         });
+
+        container.appendChild(fragment);
       }
     }
 
@@ -1576,7 +1626,6 @@
       });
     }
 
-    // REPRODUÇÃO DIRETA SEM REQUISIÇÕES AO BACKEND OU VERIFICAÇÃO DE SINAL
     function playCustomUrl(url, encodedTitle, subtitle) {
       const title = decodeURIComponent(encodedTitle);
       document.getElementById('playerTitle').innerText = title;
@@ -1593,7 +1642,7 @@
       const holder = document.getElementById('iframeHolder');
       holder.innerHTML = '';
 
-      if (sourceUrl.includes('.m3u8') && Hls.isSupported()) {
+      if (sourceUrl.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
         const video = document.createElement('video');
         video.className = "w-full h-full";
         video.controls = true;
@@ -1670,6 +1719,8 @@
       if (!channels || channels.length === 0) { section.classList.add('hidden'); return; }
 
       section.classList.remove('hidden');
+      const fragment = document.createDocumentFragment();
+
       channels.slice(0, 6).forEach(ch => {
         const playUrl = ch.embed_url || `https://v2.rdembed.sbs/${ch.id}`;
         const div = document.createElement('div');
@@ -1693,8 +1744,10 @@
             </button>
           </div>
         `;
-        container.appendChild(div);
+        fragment.appendChild(div);
       });
+
+      container.appendChild(fragment);
     }
 
     function renderSavedSearchList(items) {
@@ -1704,6 +1757,8 @@
       if (items.length === 0) { section.classList.add('hidden'); return; }
 
       section.classList.remove('hidden');
+      const fragment = document.createDocumentFragment();
+
       items.forEach(item => {
         const div = document.createElement('div');
         div.className = "flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-2xl border border-emerald-500/30 bg-[#12131a] shadow-md w-full gap-2.5";
@@ -1721,8 +1776,10 @@
             Assistir
           </button>
         `;
-        container.appendChild(div);
+        fragment.appendChild(div);
       });
+
+      container.appendChild(fragment);
     }
 
     async function fetchTMDBSearch(query) {
@@ -1734,7 +1791,9 @@
         if (!data.results || data.results.length === 0) { section.classList.add('hidden'); return; }
 
         container.innerHTML = '';
+        const fragment = document.createDocumentFragment();
         let count = 0;
+
         data.results.forEach(item => {
           if (item.media_type !== 'movie' && item.media_type !== 'tv') return;
           if (count >= 10) return; count++;
@@ -1742,7 +1801,7 @@
           const title = item.title || item.name;
           const isMovie = item.media_type === 'movie';
           const typeLabel = isMovie ? 'Filme' : 'Série';
-          const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '';
+          const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
           const vote = item.vote_average ? `★ ${item.vote_average.toFixed(1)}` : 'HD';
           const tmdbId = item.id;
           const playUrl = isMovie ? `https://superflixapi.quest/filme/${tmdbId}` : `https://superflixapi.quest/serie/${tmdbId}`;
@@ -1772,9 +1831,10 @@
               </button>
             </div>
           `;
-          container.appendChild(div);
+          fragment.appendChild(div);
         });
 
+        container.appendChild(fragment);
         section.classList.toggle('hidden', count === 0);
       } catch (err) { section.classList.add('hidden'); }
     }
