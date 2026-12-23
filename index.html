@@ -654,13 +654,52 @@
     </div>
   </div>
 
+  <!-- MODAL SELETOR DE TEMPORADAS E EPISÓDIOS (NATIVO - SEM PROPAGANDA) -->
+  <div id="episodeModal" class="fixed inset-0 z-50 bg-black/95 modal-closed flex items-center justify-center p-3 sm:p-4 transition-all duration-300">
+    <div class="liquid-glass rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[88vh] flex flex-col border border-white/15">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div class="min-w-0">
+          <h3 id="epModalTitle" class="text-base sm:text-lg font-black text-white truncate">Carregando...</h3>
+          <p id="epModalSubtitle" class="text-[11px] text-zinc-400 font-medium mt-0.5">Selecione a temporada e o episódio</p>
+        </div>
+        <button onclick="closeEpisodeModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-200 hover:text-white flex items-center justify-center text-sm cursor-pointer flex-shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <label for="epSeasonSelect" class="text-[11px] font-bold text-zinc-300 uppercase tracking-wider flex-shrink-0">Temporada:</label>
+        <select id="epSeasonSelect" onchange="handleSeasonChange()" class="flex-1 bg-[#12131a] border border-white/15 rounded-2xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-brand-500">
+          <option value="">Carregando...</option>
+        </select>
+      </div>
+
+      <div id="epListContainer" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <div class="text-center py-10 text-xs text-zinc-400 font-bold">
+          <i class="fa-solid fa-spinner animate-spin text-brand-500 text-lg mb-2"></i>
+          <p>Carregando episódios...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- PLAYER OVERLAY -->
   <div id="playerOverlay" class="fixed inset-0 z-50 bg-black/95 opacity-0 pointer-events-none transition-opacity duration-300 flex flex-col">
-    <div id="playerHeader" class="absolute top-4 right-4 z-50 flex items-center gap-2 bg-black/80 border border-white/15 p-2 rounded-2xl shadow-2xl">
+    <div id="playerHeader" class="absolute top-4 right-4 z-50 flex items-center gap-2 bg-black/80 border border-white/15 p-2 rounded-2xl shadow-2xl" style="top: max(1rem, env(safe-area-inset-top));">
       <div class="hidden sm:block px-3 text-left">
         <h2 id="playerTitle" class="text-xs font-bold text-white truncate max-w-[200px]">...</h2>
         <p id="playerSubtitle" class="text-[10px] text-zinc-400 font-medium"></p>
       </div>
+
+      <button id="playerEpisodesBtn" onclick="reopenEpisodeSelector()" title="Trocar Temporada / Episódio" class="hidden px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-xl border border-white/15 transition items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-list"></i>
+        <span class="hidden sm:inline">Episódios</span>
+      </button>
+
+      <button id="playerNextEpBtn" onclick="playNextEpisode()" title="Próximo Episódio" class="hidden px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl transition items-center gap-1.5 cursor-pointer">
+        <span class="hidden sm:inline">Próximo</span>
+        <i class="fa-solid fa-forward-step"></i>
+      </button>
 
       <button onclick="closePlayer()" title="Fechar Player" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-semibold text-xs rounded-xl shadow-lg shadow-brand-500/30 transition flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
@@ -799,6 +838,17 @@
     let seriesGenre = 'on_the_air';
     let animePage = 1;
     let animeType = 'newest';
+
+    // ESTADO DO SELETOR NATIVO DE EPISÓDIOS
+    let currentSeriesState = {
+      tmdbId: null,
+      title: '',
+      typeLabel: 'Série',
+      seasons: [],
+      seasonNumber: 1,
+      episodeNumber: 1,
+      episodes: []
+    };
 
     // SLIDER HERO DINÂMICO
     let heroItems = [];
@@ -1118,7 +1168,13 @@
       document.getElementById('heroOverview').innerText = overview;
       document.getElementById('heroRating').innerText = rating;
 
-      document.getElementById('heroPlayBtn').onclick = () => playCustomUrl(playUrl, encodeURIComponent(title), isMovie ? 'Filme' : 'Série');
+      document.getElementById('heroPlayBtn').onclick = () => {
+        if (isMovie) {
+          playCustomUrl(playUrl, encodeURIComponent(title), 'Filme');
+        } else {
+          openEpisodeSelector(tmdbId, encodeURIComponent(title), 'Série');
+        }
+      };
       document.getElementById('heroSaveBtn').onclick = () => saveItemToCatalog(encodeURIComponent(title), isMovie ? 'Filme' : 'Série', `https://image.tmdb.org/t/p/w342${item.poster_path}`, playUrl, String(tmdbId), rating);
 
       const dotsContainer = document.getElementById('heroDots');
@@ -1475,11 +1531,14 @@
         const tmdbId = item.id;
         
         const playUrl = isMovie ? `https://superflixapi.quest/filme/${tmdbId}` : `https://superflixapi.quest/serie/${tmdbId}`;
+        const clickHandler = isMovie
+          ? `playCustomUrl('${playUrl}', '${encodeURIComponent(title)}', '${typeLabel}')`
+          : `openEpisodeSelector('${tmdbId}', '${encodeURIComponent(title)}', '${typeLabel}')`;
 
         const div = document.createElement('div');
         div.className = "liquid-glass-card group relative overflow-hidden flex flex-col cursor-pointer";
         div.innerHTML = `
-          <div class="aspect-[2/3] w-full bg-black/40 relative overflow-hidden rounded-t-2xl" onclick="playCustomUrl('${playUrl}', '${encodeURIComponent(title)}', '${typeLabel}')">
+          <div class="aspect-[2/3] w-full bg-black/40 relative overflow-hidden rounded-t-2xl" onclick="${clickHandler}">
             <div class="absolute top-2 left-2 z-20">
               <span class="badge-capa text-[10px] font-bold px-2 py-0.5 rounded-lg text-amber-400 shadow-md">${vote}</span>
             </div>
@@ -1494,7 +1553,7 @@
           </div>
 
           <div class="p-3 flex items-center justify-between gap-1.5 bg-black/30 rounded-b-2xl border-t border-white/10">
-            <div class="flex-1 min-w-0" onclick="playCustomUrl('${playUrl}', '${encodeURIComponent(title)}', '${typeLabel}')">
+            <div class="flex-1 min-w-0" onclick="${clickHandler}">
               <h4 class="font-bold text-xs text-white truncate group-hover:text-brand-500 transition">${title}</h4>
               <p class="text-[10px] text-zinc-400 font-medium mt-0.5">${typeLabel}</p>
             </div>
@@ -1626,10 +1685,179 @@
       });
     }
 
-    function playCustomUrl(url, encodedTitle, subtitle) {
+    // SELETOR NATIVO DE TEMPORADAS E EPISÓDIOS (TMDB)
+    async function openEpisodeSelector(tmdbId, encodedTitle, typeLabel = 'Série') {
+      const title = decodeURIComponent(encodedTitle);
+      currentSeriesState.tmdbId = String(tmdbId);
+      currentSeriesState.title = title;
+      currentSeriesState.typeLabel = typeLabel;
+      currentSeriesState.seasons = [];
+      currentSeriesState.episodes = [];
+
+      document.getElementById('epModalTitle').innerText = title;
+      document.getElementById('epModalSubtitle').innerText = 'Carregando temporadas...';
+      document.getElementById('epSeasonSelect').innerHTML = '<option value="">Carregando...</option>';
+      document.getElementById('epListContainer').innerHTML = `
+        <div class="text-center py-10 text-xs text-zinc-400 font-bold">
+          <i class="fa-solid fa-spinner animate-spin text-brand-500 text-lg mb-2"></i>
+          <p>Carregando temporadas...</p>
+        </div>
+      `;
+
+      openModal('episodeModal');
+
+      try {
+        const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${TMDB_API_KEY}&language=pt-BR`);
+        const data = await res.json();
+
+        const validSeasons = (data.seasons || []).filter(s => s.season_number >= 1 && s.episode_count > 0);
+        if (validSeasons.length === 0) {
+          closeEpisodeModal();
+          playCustomUrl(`https://superflixapi.quest/serie/${tmdbId}`, encodeURIComponent(title), typeLabel);
+          return;
+        }
+
+        currentSeriesState.seasons = validSeasons;
+        const select = document.getElementById('epSeasonSelect');
+        select.innerHTML = validSeasons.map(s =>
+          `<option value="${s.season_number}">Temporada ${s.season_number} (${s.episode_count} episódios)</option>`
+        ).join('');
+
+        document.getElementById('epModalSubtitle').innerText = `${validSeasons.length} temporada(s) • Escolha o episódio`;
+        await loadSeasonEpisodes(validSeasons[0].season_number);
+      } catch (err) {
+        document.getElementById('epListContainer').innerHTML = `
+          <div class="text-center py-8 space-y-3">
+            <p class="text-xs text-zinc-400 font-bold">Não foi possível carregar os episódios do TMDB.</p>
+            <button onclick="closeEpisodeModal(); playCustomUrl('https://superflixapi.quest/serie/${tmdbId}', '${encodeURIComponent(title)}', '${typeLabel}')" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold cursor-pointer">
+              Abrir no Player
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    async function handleSeasonChange() {
+      const seasonNumber = parseInt(document.getElementById('epSeasonSelect').value, 10);
+      if (!seasonNumber) return;
+      await loadSeasonEpisodes(seasonNumber);
+    }
+
+    async function loadSeasonEpisodes(seasonNumber) {
+      currentSeriesState.seasonNumber = seasonNumber;
+      const container = document.getElementById('epListContainer');
+      container.innerHTML = `
+        <div class="text-center py-10 text-xs text-zinc-400 font-bold">
+          <i class="fa-solid fa-spinner animate-spin text-brand-500 text-lg mb-2"></i>
+          <p>Carregando episódios da Temporada ${seasonNumber}...</p>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`https://api.themoviedb.org/3/tv/${currentSeriesState.tmdbId}/season/${seasonNumber}?api_key=${TMDB_API_KEY}&language=pt-BR`);
+        const data = await res.json();
+        const episodes = data.episodes || [];
+        currentSeriesState.episodes = episodes;
+
+        if (episodes.length === 0) {
+          container.innerHTML = `<div class="text-center py-8 text-xs text-zinc-400 font-bold">Nenhum episódio encontrado nesta temporada.</div>`;
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        episodes.forEach(ep => {
+          const epNum = ep.episode_number;
+          const epName = ep.name || `Episódio ${epNum}`;
+          const epOverview = ep.overview || '';
+          const div = document.createElement('div');
+          div.className = "flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-brand-500/60 transition cursor-pointer";
+          div.onclick = () => playSeriesEpisode(currentSeriesState.tmdbId, seasonNumber, epNum);
+
+          div.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-brand-500/20 border border-brand-500/40 text-brand-400 font-black text-xs flex items-center justify-center flex-shrink-0">
+                ${epNum}
+              </div>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${epNum}. ${epName}</h4>
+                ${epOverview ? `<p class="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">${epOverview}</p>` : ''}
+              </div>
+            </div>
+            <button class="px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold flex-shrink-0 flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-play text-[10px]"></i>
+              <span class="hidden sm:inline">Assistir</span>
+            </button>
+          `;
+          fragment.appendChild(div);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(fragment);
+      } catch (err) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-rose-400 font-bold">Erro ao carregar lista de episódios.</div>`;
+      }
+    }
+
+    function playSeriesEpisode(tmdbId, seasonNumber, episodeNumber) {
+      currentSeriesState.tmdbId = String(tmdbId);
+      currentSeriesState.seasonNumber = seasonNumber;
+      currentSeriesState.episodeNumber = episodeNumber;
+
+      closeEpisodeModal();
+      const url = `https://superflixapi.quest/serie/${tmdbId}/${seasonNumber}/${episodeNumber}`;
+      playCustomUrl(url, encodeURIComponent(currentSeriesState.title), `T${seasonNumber} • E${episodeNumber}`, true);
+    }
+
+    function closeEpisodeModal() {
+      closeModal('episodeModal');
+    }
+
+    function reopenEpisodeSelector() {
+      if (!currentSeriesState.tmdbId) return;
+      document.getElementById('iframeHolder').innerHTML = '';
+      const overlay = document.getElementById('playerOverlay');
+      overlay.classList.replace('opacity-100', 'opacity-0');
+      overlay.classList.replace('pointer-events-auto', 'pointer-events-none');
+      openModal('episodeModal');
+    }
+
+    function playNextEpisode() {
+      if (!currentSeriesState.tmdbId) return;
+      const nextEp = currentSeriesState.episodeNumber + 1;
+      const hasNextInSeason = currentSeriesState.episodes.some(ep => ep.episode_number === nextEp);
+
+      if (hasNextInSeason) {
+        playSeriesEpisode(currentSeriesState.tmdbId, currentSeriesState.seasonNumber, nextEp);
+      } else {
+        const nextSeasonObj = currentSeriesState.seasons.find(s => s.season_number === currentSeriesState.seasonNumber + 1);
+        if (nextSeasonObj) {
+          loadSeasonEpisodes(nextSeasonObj.season_number).then(() => {
+            playSeriesEpisode(currentSeriesState.tmdbId, nextSeasonObj.season_number, 1);
+          });
+        } else {
+          showToast('Você já está no último episódio disponível.', 'error');
+        }
+      }
+    }
+
+    function playCustomUrl(url, encodedTitle, subtitle, isSeriesMode = false) {
       const title = decodeURIComponent(encodedTitle);
       document.getElementById('playerTitle').innerText = title;
       document.getElementById('playerSubtitle').innerText = subtitle || 'Player Principal';
+
+      const epBtn = document.getElementById('playerEpisodesBtn');
+      const nextBtn = document.getElementById('playerNextEpBtn');
+      if (isSeriesMode) {
+        epBtn.classList.remove('hidden');
+        epBtn.classList.add('flex');
+        nextBtn.classList.remove('hidden');
+        nextBtn.classList.add('flex');
+      } else {
+        epBtn.classList.add('hidden');
+        epBtn.classList.remove('flex');
+        nextBtn.classList.add('hidden');
+        nextBtn.classList.remove('flex');
+      }
 
       renderCleanPlayer(url);
 
@@ -1666,6 +1894,12 @@
     function playItem(id) {
       const item = catalog.find(i => i.id === id);
       if (!item) return;
+
+      const isSeries = item.type === 'Série' || item.type === 'Anime';
+      if (isSeries && item.tmdbId) {
+        openEpisodeSelector(item.tmdbId, encodeURIComponent(item.title), item.type);
+        return;
+      }
 
       let playerUrl = item.apiUrl || '';
 
@@ -1805,6 +2039,9 @@
           const vote = item.vote_average ? `★ ${item.vote_average.toFixed(1)}` : 'HD';
           const tmdbId = item.id;
           const playUrl = isMovie ? `https://superflixapi.quest/filme/${tmdbId}` : `https://superflixapi.quest/serie/${tmdbId}`;
+          const watchClick = isMovie
+            ? `playCustomUrl('${playUrl}', '${encodeURIComponent(title)}', '${typeLabel}')`
+            : `openEpisodeSelector('${tmdbId}', '${encodeURIComponent(title)}', '${typeLabel}')`;
 
           const div = document.createElement('div');
           div.className = "flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-2xl border border-zinc-700/80 bg-[#12131a] shadow-md w-full gap-3";
@@ -1825,7 +2062,7 @@
                 <span>Salvar</span>
               </button>
               
-              <button onclick="playCustomUrl('${playUrl}', '${encodeURIComponent(title)}', '${typeLabel}')" title="Assistir Agora" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black transition cursor-pointer shadow-md flex items-center justify-center gap-1.5">
+              <button onclick="${watchClick}" title="Assistir Agora" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black transition cursor-pointer shadow-md flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-play text-xs"></i>
                 <span>Assistir</span>
               </button>
