@@ -1887,6 +1887,7 @@
         iframe.className = "w-full h-full border-0";
         iframe.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
         iframe.setAttribute('allowfullscreen', 'true');
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
         holder.appendChild(iframe);
       }
     }
